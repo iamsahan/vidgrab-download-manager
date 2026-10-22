@@ -6,6 +6,9 @@ mac/.swiftpm/
 *.xcuserstate
 xcuserdata/
 
+# Local build configuration (built-in Google client ID).
+config/cloud.env
+
 # Never commit signing keys (the extension key lives in ~/.config/vidgrab).
 *.pem
 *.p12

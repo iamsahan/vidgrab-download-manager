@@ -11,6 +11,11 @@ public enum AppPaths {
         SharedPaths.supportDirectory.appending(path: "tmp", directoryHint: .isDirectory)
     }
 
+    /// yt-dlp kept up to date by VidGrab (0700).
+    public static var toolsDirectory: URL {
+        SharedPaths.supportDirectory.appending(path: "bin", directoryHint: .isDirectory)
+    }
+
     public static var defaultDownloadDirectory: URL {
         FileManager.default.homeDirectoryForCurrentUser.appending(path: "Downloads", directoryHint: .isDirectory)
     }

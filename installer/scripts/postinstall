@@ -1,0 +1,7 @@
+#!/bin/sh
+# Open VidGrab as the signed-in user. On launch it registers the Chrome connection for that user.
+user="$(stat -f %Su /dev/console)"
+[ -n "$user" ] && [ "$user" != "root" ] || exit 0
+uid="$(id -u "$user")"
+launchctl asuser "$uid" sudo -u "$user" /usr/bin/open "/Applications/VidGrab.app" >/dev/null 2>&1 || true
+exit 0

@@ -55,6 +55,16 @@ private struct GeneralSettings: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            Section {
+                LabeledContent("Chrome extension") {
+                    Button("Show Chrome Extension") { ChromeExtensionFolder.reveal() }
+                        .disabled(ChromeExtensionFolder.bundled == nil)
+                }
+            } header: {
+                Text("Browser")
+            } footer: {
+                Text("In Chrome, open chrome://extensions, turn on Developer mode, and drag the VidGrab Extension folder onto the page. It only needs to be added once.")
+            }
             Section("Startup") {
                 Toggle("Open at login", isOn: $openAtLogin)
                     .onChange(of: openAtLogin) { _, enabled in setOpenAtLogin(enabled) }
@@ -198,7 +208,7 @@ private struct CloudSettingsView: View {
                 }
 
                 Section {
-                    DisclosureGroup("Connection setup") {
+                    DisclosureGroup(CloudSettings.builtInGoogleClientID.isEmpty ? "Connection setup" : "Advanced: use your own Google client ID") {
                         GoogleClientIDField()
                     }
                 } footer: {
@@ -287,6 +297,11 @@ private struct GoogleClientIDField: View {
                     .font(.caption)
                     .foregroundStyle(.red)
             }
+            if !CloudSettings.builtInGoogleClientID.isEmpty {
+                Text("Leave this empty to use VidGrab's built-in client ID.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Text("In Google Cloud Console, enable the Google Drive API, then create an OAuth client of type **iOS** with bundle ID `dev.vidgrab.VidGrab`.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -301,20 +316,110 @@ private struct GoogleClientIDField: View {
 
 private struct ToolSettings: View {
     @Environment(DownloadManager.self) private var manager
+    @Environment(ToolUpdater.self) private var updater
 
     var body: some View {
         Form {
             Section {
-                LabeledContent("yt-dlp", value: manager.toolchain?.ytDlp.path(percentEncoded: false) ?? "Not found")
-                LabeledContent("ffmpeg", value: manager.toolchain?.ffmpeg?.path(percentEncoded: false) ?? "Not found")
+                ToolRow(name: "yt-dlp", purpose: "Finds and downloads videos", url: manager.toolchain?.ytDlp)
+                ToolRow(name: "ffmpeg", purpose: "Combines video and audio into MP4", url: manager.toolchain?.ffmpeg, versionArguments: ["-version"])
+                ToolRow(name: "Deno", purpose: "Solves site challenges, needed for YouTube", url: manager.toolchain?.deno)
                 Button("Check Again") { manager.refreshToolchain() }
             } header: {
                 Text("Download engine")
             } footer: {
-                Text("yt-dlp fetches videos and ffmpeg combines video and audio into MP4. Install both with `brew install yt-dlp ffmpeg`.")
+                if manager.toolchain == nil {
+                    Text("VidGrab couldn't find its tools. Reinstall VidGrab, or install them with `brew install yt-dlp ffmpeg deno`.")
+                }
+            }
+
+            Section {
+                Toggle("Keep yt-dlp up to date automatically", isOn: setting(manager, \.autoUpdateTools))
+                HStack {
+                    statusText
+                    Spacer()
+                    if updater.status.isBusy {
+                        ProgressView().controlSize(.small)
+                    }
+                    Button("Check Now") { Task { await updater.check() } }
+                        .disabled(updater.status.isBusy)
+                }
+                if let last = updater.lastChecked {
+                    Text("Last checked \(last.formatted(.relative(presentation: .named)))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Updates")
+            } footer: {
+                Text("New yt-dlp releases come from yt-dlp's official GitHub page and are installed only if they match the published SHA-256 checksum. ffmpeg and Deno update with VidGrab itself.")
+            }
+
+            if let notices = Bundle.main.url(forResource: "THIRD_PARTY_NOTICES", withExtension: "txt") {
+                Section("Licenses") {
+                    Button("Show Third-Party Notices") { NSWorkspace.shared.open(notices) }
+                }
             }
         }
         .formStyle(.grouped)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private var statusText: some View {
+        switch updater.status {
+        case .idle: Text("Not checked yet").foregroundStyle(.secondary)
+        case .checking: Text("Checking for updates…")
+        case .downloading(let version): Text("Installing yt-dlp \(version)…")
+        case .upToDate(let version): Text("yt-dlp \(version) is up to date").foregroundStyle(.secondary)
+        case .updated(let version): Label("Updated to yt-dlp \(version)", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+        case .failed(let message): Text(message).foregroundStyle(.red).lineLimit(2)
+        }
+    }
+}
+
+/// One bundled tool: what it does, its version, and where it comes from.
+private struct ToolRow: View {
+    let name: String
+    let purpose: String
+    let url: URL?
+    var versionArguments = ["--version"]
+    @State private var version: String?
+
+    var body: some View {
+        LabeledContent {
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(url == nil ? "Not found" : version ?? "…")
+                    .monospacedDigit()
+                    .foregroundStyle(url == nil ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                if url != nil {
+                    Text(source).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name)
+                Text(purpose).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .help(url?.path(percentEncoded: false) ?? "")
+        .task(id: url) {
+            version = nil
+            if let url, let line = await ToolVersion.read(url, arguments: versionArguments) {
+                version = Self.shortVersion(line)
+            }
+        }
+    }
+
+    private var source: String {
+        guard let path = url?.path(percentEncoded: false) else { return "" }
+        if path.hasPrefix(AppPaths.toolsDirectory.path(percentEncoded: false)) { return "Updated by VidGrab" }
+        if let resources = Bundle.main.resourcePath, path.hasPrefix(resources) { return "Built in" }
+        return path.hasPrefix("/opt/homebrew") || path.hasPrefix("/usr/local") ? "Homebrew" : "System"
+    }
+
+    /// "ffmpeg version 9.0.2-https://…" and "deno 2.9.8 (stable, …)" become "9.0.2" and "2.9.8".
+    static func shortVersion(_ line: String) -> String {
+        let token = line.split(separator: " ").first { $0.first?.isNumber == true } ?? Substring(line)
+        return String(token.prefix { $0.isNumber || $0 == "." })
     }
 }

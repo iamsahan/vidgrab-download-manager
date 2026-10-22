@@ -91,7 +91,7 @@ struct DriveLibrarySettings: View {
         Task {
             defer { busy = false }
             do {
-                try await signIn.connect(.googleDrive, clientID: manager.settings.cloud.googleClientID, accounts: accounts, includeLibrary: true)
+                try await signIn.connect(.googleDrive, clientID: manager.settings.cloud.clientID(for: .googleDrive), accounts: accounts, includeLibrary: true)
                 if thenEnable { library.setEnabled(true) } else { library.refresh() }
             } catch CloudSignIn.Failure.cancelled {
                 // Closed the sign-in sheet.

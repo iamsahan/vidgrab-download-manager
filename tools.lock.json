@@ -1,0 +1,35 @@
+{
+  "yt-dlp": {
+    "version": "2026.10.21",
+    "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.21/yt-dlp_macos",
+    "sha256": "7a6fe71d7d680f1fb0ac18d4949873d77db2859e90017c0f44bd94b23be4ee40",
+    "archive": "none",
+    "member": "yt-dlp_macos",
+    "install": "yt-dlp",
+    "versionArgs": ["--version"],
+    "license": "Unlicense",
+    "source": "https://github.com/yt-dlp/yt-dlp"
+  },
+  "deno": {
+    "version": "2.9.8",
+    "url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-aarch64-apple-darwin.zip",
+    "sha256": "9f0bf660393da2eaff044cdc7444cb08c73f235849b61d224d825a194ce7c98e",
+    "archive": "zip",
+    "member": "deno",
+    "install": "deno",
+    "versionArgs": ["--version"],
+    "license": "MIT",
+    "source": "https://github.com/denoland/deno"
+  },
+  "ffmpeg": {
+    "version": "9.0.2",
+    "url": "https://ffmpeg.martin-riedl.de/download/macos/arm64/1789931890_9.0.2/ffmpeg.zip",
+    "sha256": "c8ed4c4e6978a03c485edbfe4e0a5dc2380f8a30bba5150531b31b094492d924",
+    "archive": "zip",
+    "member": "ffmpeg",
+    "install": "ffmpeg",
+    "versionArgs": ["-version"],
+    "license": "GPL-3.0-or-later (built with --enable-gpl --enable-version3)",
+    "source": "https://ffmpeg.org/releases/ (build configuration: https://ffmpeg.martin-riedl.de/info/detail/macos/arm64/1789931890_9.0.2)"
+  }
+}

@@ -202,7 +202,7 @@ public final class DriveLibrary {
 
     private func tokenProvider() -> CloudUploader.TokenProvider {
         let accounts = self.accounts
-        let clientID = manager.settings.cloud.googleClientID
+        let clientID = manager.settings.cloud.clientID(for: .googleDrive)
         return { force in try await accounts.accessToken(for: .googleDrive, clientID: clientID, forceRefresh: force) }
     }
 

@@ -23,7 +23,7 @@ public struct Prober: Sendable {
         }
         let process = ToolProcess(
             executable: toolchain.ytDlp,
-            arguments: YtDlpArguments.probe(url: url, headerConfig: config),
+            arguments: YtDlpArguments.probe(url: url, headerConfig: config, jsRuntime: toolchain.deno),
             environment: toolchain.environment,
             workingDirectory: AppPaths.temporaryDirectory
         )

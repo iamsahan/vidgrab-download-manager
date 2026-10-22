@@ -20,10 +20,14 @@ public enum YtDlpArguments {
 
     /// Options every invocation shares. --ignore-config stops user and system yt-dlp config
     /// files from changing behaviour; the only config read is our own header file.
-    static func common(headerConfig: URL?) -> [String] {
+    static func common(headerConfig: URL?, jsRuntime: URL?) -> [String] {
         var args = ["--ignore-config", "--no-playlist", "--color", "never"]
         if let headerConfig {
             args += ["--config-locations", headerConfig.path(percentEncoded: false)]
+        }
+        // Point yt-dlp at the exact Deno to use instead of searching $PATH.
+        if let jsRuntime {
+            args += ["--js-runtimes", "deno:" + jsRuntime.path(percentEncoded: false)]
         }
         return args
     }
@@ -35,9 +39,10 @@ public enum YtDlpArguments {
         ffmpeg: URL?,
         headerConfig: URL?,
         outputTemplate: String = defaultOutputTemplate,
-        rateLimit: Int64? = nil
+        rateLimit: Int64? = nil,
+        jsRuntime: URL? = nil
     ) -> [String] {
-        var args = common(headerConfig: headerConfig)
+        var args = common(headerConfig: headerConfig, jsRuntime: jsRuntime)
         args += [
             "--newline", "--progress",
             "--progress-template", progressTemplate,
@@ -78,7 +83,7 @@ public enum YtDlpArguments {
         return hasExtension ? escaped : escaped + ".%(ext)s"
     }
 
-    public static func probe(url: URL, headerConfig: URL?) -> [String] {
-        common(headerConfig: headerConfig) + ["--dump-single-json", "--skip-download", "--", url.absoluteString]
+    public static func probe(url: URL, headerConfig: URL?, jsRuntime: URL? = nil) -> [String] {
+        common(headerConfig: headerConfig, jsRuntime: jsRuntime) + ["--dump-single-json", "--skip-download", "--", url.absoluteString]
     }
 }

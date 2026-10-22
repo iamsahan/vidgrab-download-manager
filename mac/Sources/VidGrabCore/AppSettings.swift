@@ -25,9 +25,17 @@ public struct CloudSettings: Codable, Sendable, Equatable {
         libraryFolders = (try? c.decodeIfPresent([DriveFolderRef].self, forKey: .libraryFolders)) ?? []
     }
 
-    public func clientID(for provider: CloudProvider) -> String {
+    /// Client ID built into the app from config/cloud.env (a public identifier, not a secret).
+    public static var builtInGoogleClientID: String {
+        ((Bundle.main.object(forInfoDictionaryKey: "VGGoogleClientID") as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The user's own client ID when set, otherwise the built-in one.
+    public func clientID(for provider: CloudProvider, builtIn: String = CloudSettings.builtInGoogleClientID) -> String {
         switch provider {
-        case .googleDrive: googleClientID
+        case .googleDrive:
+            let own = googleClientID.trimmingCharacters(in: .whitespacesAndNewlines)
+            return own.isEmpty ? builtIn : own
         }
     }
 }
@@ -71,6 +79,8 @@ public struct AppSettings: Codable, Sendable, Equatable {
     public var notifyWhenFinished: Bool
     public var showMenuBarIcon: Bool
     public var showInDock: Bool
+    /// Install new yt-dlp releases automatically (checksum-verified).
+    public var autoUpdateTools: Bool
     public var cloud: CloudSettings
 
     public init(
@@ -81,6 +91,7 @@ public struct AppSettings: Codable, Sendable, Equatable {
         notifyWhenFinished: Bool = true,
         showMenuBarIcon: Bool = true,
         showInDock: Bool = true,
+        autoUpdateTools: Bool = true,
         cloud: CloudSettings = CloudSettings()
     ) {
         self.downloadDirectory = downloadDirectory
@@ -90,6 +101,7 @@ public struct AppSettings: Codable, Sendable, Equatable {
         self.notifyWhenFinished = notifyWhenFinished
         self.showMenuBarIcon = showMenuBarIcon
         self.showInDock = showInDock
+        self.autoUpdateTools = autoUpdateTools
         self.cloud = cloud
     }
 
@@ -104,6 +116,7 @@ public struct AppSettings: Codable, Sendable, Equatable {
         notifyWhenFinished = try c.decodeIfPresent(Bool.self, forKey: .notifyWhenFinished) ?? defaults.notifyWhenFinished
         showMenuBarIcon = try c.decodeIfPresent(Bool.self, forKey: .showMenuBarIcon) ?? defaults.showMenuBarIcon
         showInDock = try c.decodeIfPresent(Bool.self, forKey: .showInDock) ?? defaults.showInDock
+        autoUpdateTools = try c.decodeIfPresent(Bool.self, forKey: .autoUpdateTools) ?? defaults.autoUpdateTools
         cloud = (try? c.decodeIfPresent(CloudSettings.self, forKey: .cloud)) ?? CloudSettings()
     }
 

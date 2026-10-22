@@ -1,4 +1,4 @@
-.PHONY: test test-mac test-ext app app-debug run ping ext ext-watch icons clean
+.PHONY: test test-mac test-ext tools app app-debug run ping ext ext-watch icons dmg pkg installer-art clean
 
 test: test-mac test-ext
 
@@ -8,11 +8,23 @@ test-mac:
 test-ext:
 	cd extension && npm run check
 
+tools:
+	/usr/bin/python3 -I scripts/fetch-tools.py
+
 app:
 	./scripts/build-app.sh release
 
 app-debug:
-	./scripts/build-app.sh debug
+	BUNDLE_TOOLS=0 ./scripts/build-app.sh debug
+
+dmg:
+	./scripts/make-dmg.sh
+
+pkg:
+	./scripts/make-pkg.sh
+
+installer-art:
+	swift scripts/make-installer-art.swift installer/resources/background.png
 
 run: app
 	open build/VidGrab.app

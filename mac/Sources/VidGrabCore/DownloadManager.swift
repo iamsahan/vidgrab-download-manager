@@ -305,7 +305,8 @@ public final class DownloadManager {
                     url: item.sourceURL, format: item.format, directory: item.directory,
                     ffmpeg: toolchain.ffmpeg, headerConfig: config,
                     outputTemplate: item.fixedFilename.map(YtDlpArguments.literalTemplate) ?? settings.filenameStyle.template,
-                    rateLimit: settings.speedLimit
+                    rateLimit: settings.speedLimit,
+                    jsRuntime: toolchain.deno
                 ),
                 environment: toolchain.environment,
                 workingDirectory: AppPaths.temporaryDirectory
@@ -416,7 +417,7 @@ public final class DownloadManager {
             return
         }
         authorizing.insert(id)
-        let clientID = settings.cloud.googleClientID
+        let clientID = settings.cloud.clientID(for: .googleDrive)
         Task { [weak self] in
             let token: String
             do {

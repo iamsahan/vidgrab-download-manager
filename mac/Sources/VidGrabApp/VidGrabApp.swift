@@ -37,6 +37,7 @@ struct VidGrabApp: App {
                 .environment(appDelegate.manager)
                 .environment(appDelegate.cloudAccounts)
                 .environment(appDelegate.driveLibrary)
+                .environment(appDelegate.updater)
         }
     }
 
@@ -63,7 +64,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let manager: DownloadManager
     let cloudAccounts: CloudAccounts
     let driveLibrary: DriveLibrary
+    let updater = ToolUpdater()
     private let notifier = Notifier()
+    private var updateTimer: Timer?
     private var server: IPCServer?
     private let log = Logger(subsystem: "dev.vidgrab.app", category: "lifecycle")
 
@@ -89,6 +92,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         Task { [manager] in await MediaBackfill.run(for: manager) }
         driveLibrary.refresh()
+        startToolUpdates()
+        ChromeExtensionFolder.sync()
         applyDockPolicy()
         observeDockSetting()
 
@@ -101,10 +106,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             log.error("IPC server failed to start: \(String(describing: error), privacy: .public)")
         }
 
-        // Only a bundled build has a host binary to register.
-        if let host = Bundle.main.url(forAuxiliaryExecutable: "vidgrab-host") {
+        // Only a bundled build has a host binary to register. An app opened straight from the disk
+        // image runs from a temporary path, so registering it would break once the image closes.
+        if isRunningFromDiskImage {
+            DispatchQueue.main.async { Self.showMoveToApplications() }
+        } else if let host = Bundle.main.url(forAuxiliaryExecutable: "vidgrab-host") {
             let browsers = NativeHostInstaller.install(hostExecutable: host)
             log.info("browser bridge registered for: \(browsers.joined(separator: ", "), privacy: .public)")
+        }
+    }
+
+    /// macOS runs apps opened from a downloaded disk image from a randomised read-only path.
+    private var isRunningFromDiskImage: Bool {
+        let path = Bundle.main.bundlePath
+        return path.contains("/AppTranslocation/") || path.hasPrefix("/Volumes/")
+    }
+
+    private static func showMoveToApplications() {
+        let alert = NSAlert()
+        alert.messageText = "Move VidGrab to Applications"
+        alert.informativeText = "VidGrab is running from the disk image. Drag it into the Applications folder and open it from there, so the Chrome extension can connect to it."
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+    }
+
+    /// Checks for a new yt-dlp at launch and every few hours; the updater itself only goes to the
+    /// network once a day.
+    private func startToolUpdates() {
+        updater.currentVersion = { [manager] in
+            guard let ytDlp = manager.toolchain?.ytDlp else { return nil }
+            return await ToolVersion.read(ytDlp)
+        }
+        updater.onInstalled = { [manager] in manager.refreshToolchain() }
+        updater.checkIfDue(enabled: manager.settings.autoUpdateTools)
+        updateTimer = Timer.scheduledTimer(withTimeInterval: 6 * 60 * 60, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.updater.checkIfDue(enabled: self.manager.settings.autoUpdateTools)
+            }
         }
     }
 

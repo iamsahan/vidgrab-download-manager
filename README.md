@@ -22,8 +22,8 @@ and are reported as protected.
 
 ## Requirements
 
-- macOS 14+, Xcode 16+ (Swift 6)
-- `brew install yt-dlp ffmpeg`
+- To use: a Mac with Apple Silicon and macOS 14 or later. yt-dlp, ffmpeg and Deno are built in.
+- To build: Xcode 16+ (Swift 6) and Node 24 for the extension.
 
 ## Build and run
 
@@ -33,7 +33,21 @@ make app        # builds build/VidGrab.app (ad hoc signed)
 make run        # builds and opens the app
 make ping       # talks to the app through the native host, like Chrome does
 make ext        # builds the extension into extension/dist
+make tools      # downloads the pinned yt-dlp, Deno and ffmpeg (checksum-verified)
+make dmg        # builds build/VidGrab-<version>.dmg with the tools inside
+make pkg        # builds build/VidGrab-<version>.pkg, a guided installer (welcome, terms, progress)
 ```
+
+The `.pkg` installer uses the pages in `installer/resources` and the scripts in
+`installer/scripts` (quit VidGrab before installing, open it afterwards). Set
+`INSTALLER_SIGN_IDENTITY` to a "Developer ID Installer" certificate to sign it.
+
+Bundled tool versions and SHA-256 checksums are pinned in `tools.lock.json`; a download that
+doesn't match is rejected. VidGrab then keeps yt-dlp current by itself, installing a new release
+only if it matches yt-dlp's published checksum (Settings > Tools).
+
+To build your Google client ID into the app, copy `config/cloud.env.example` to
+`config/cloud.env` (kept out of git) and fill in `GOOGLE_CLIENT_ID`.
 
 Load the extension: open `chrome://extensions`, turn on Developer mode, click
 **Load unpacked** and choose `extension/dist`. Its ID is always
@@ -69,7 +83,8 @@ docs/                       architecture and protocol
 2. **Extension** (done): stream detection, hover Download button with quality menu, popup.
 3. **Manager** (done): menu bar item, notifications, live progress in the browser, speed limit,
    filename styles, Dock and login options, app icon.
-4. **Ship**: bundled pinned yt-dlp/ffmpeg, installer, auto-update; Developer ID signing if distributed.
+4. **Ship** (done): bundled pinned yt-dlp, Deno and ffmpeg, verified yt-dlp auto-update, built-in
+   Google client ID, `.dmg` installer. Developer ID signing and notarization only if distributed.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
