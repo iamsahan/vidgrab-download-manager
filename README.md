@@ -72,3 +72,5 @@ docs/                       architecture and protocol
 4. **Ship**: bundled pinned yt-dlp/ffmpeg, installer, auto-update; Developer ID signing if distributed.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/PROTOCOL.md](docs/PROTOCOL.md).
+
+Thanks
