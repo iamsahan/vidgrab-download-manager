@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>VidGrab</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/icon32.png" alt="" width="20" height="20">
+    <h1>VidGrab</h1>
+    <span id="status" class="status" role="status">Connecting…</span>
+  </header>
+
+  <section id="setup" class="notice" hidden></section>
+
+  <section>
+    <div class="section-head">
+      <h2>On this page</h2>
+      <button id="download-page" type="button" class="link">Download page</button>
+    </div>
+    <ul id="media" class="media"></ul>
+    <p id="empty" class="hint" hidden>No streams detected yet. Play the video, then use the Download button on it.</p>
+  </section>
+
+  <section id="recent-section" hidden>
+    <div class="section-head">
+      <h2>Recent downloads</h2>
+    </div>
+    <ul id="recent" class="jobs"></ul>
+  </section>
+
+  <section class="settings">
+    <label class="toggle">
+      <input id="overlay" type="checkbox">
+      <span>Show Download button on videos</span>
+    </label>
+    <label class="toggle">
+      <input id="site" type="checkbox">
+      <span>Show on <strong id="site-name">this site</strong></span>
+    </label>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>

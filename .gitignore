@@ -1,0 +1,15 @@
+.DS_Store
+build/
+docs/
+mac/.build/
+mac/.swiftpm/
+*.xcuserstate
+xcuserdata/
+
+# Never commit signing keys (the extension key lives in ~/.config/vidgrab).
+*.pem
+*.p12
+
+# Extension (Phase 2)
+extension/node_modules/
+extension/dist/
