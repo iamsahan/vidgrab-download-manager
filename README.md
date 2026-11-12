@@ -38,6 +38,8 @@ make dmg        # builds build/VidGrab-<version>.dmg with the tools inside
 make pkg        # builds build/VidGrab-<version>.pkg, a guided installer (welcome, terms, progress)
 ```
 
+The promotional website lives in its own repository, `vidgrab-website`.
+
 The `.pkg` installer uses the pages in `installer/resources` and the scripts in
 `installer/scripts` (quit VidGrab before installing, open it afterwards). Set
 `INSTALLER_SIGN_IDENTITY` to a "Developer ID Installer" certificate to sign it.

@@ -21,13 +21,19 @@ struct BridgeIntegrationTests {
         try await body(client, manager)
     }
 
-    /// Sends one frame and reads the reply off the main actor, since the reads block.
+    /// Sends one frame and reads the reply on a GCD thread. The read blocks until the server
+    /// answers, and the server needs Swift's cooperative pool to answer, so blocking a pool thread
+    /// here deadlocks on machines with few cores (CI runners have three).
     private func roundTrip(_ client: Int32, _ object: [String: Any]) async throws -> BridgeResponse {
         let payload = try JSONSerialization.data(withJSONObject: object)
-        let reply = try await Task.detached {
-            try Frame.write(payload, to: client)
-            return try Frame.read(from: client)
-        }.value
+        let reply: Data? = try await withCheckedThrowingContinuation { continuation in
+            DispatchQueue.global().async {
+                continuation.resume(with: Result {
+                    try Frame.write(payload, to: client)
+                    return try Frame.read(from: client)
+                })
+            }
+        }
         return try JSONDecoder().decode(BridgeResponse.self, from: #require(reply))
     }
 
