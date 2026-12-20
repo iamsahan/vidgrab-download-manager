@@ -40,7 +40,8 @@ public enum YtDlpArguments {
         headerConfig: URL?,
         outputTemplate: String = defaultOutputTemplate,
         rateLimit: Int64? = nil,
-        jsRuntime: URL? = nil
+        jsRuntime: URL? = nil,
+        title: String? = nil
     ) -> [String] {
         var args = common(headerConfig: headerConfig, jsRuntime: jsRuntime)
         args += [
@@ -67,7 +68,41 @@ public enum YtDlpArguments {
         if let rateLimit, rateLimit > 0 {
             args += ["--limit-rate", String(rateLimit)]
         }
+        args += placeholderNaming(url: url, title: title)
         return args + ["--", url.absoluteString]
+    }
+
+    /// yt-dlp's generic extractor names a bare media URL after its file, so every HLS stream is
+    /// titled "master" with id "master" and all of them write to "master [master].mp4"; the
+    /// second one is then skipped as "already downloaded". When the extracted title/id are just
+    /// that file name, swap in the page title and a hash of the URL. Real extractors are untouched.
+    static func placeholderNaming(url: URL, title: String?) -> [String] {
+        let stem = DirectMedia.fileStem(of: url)
+        guard !stem.isEmpty else { return [] }
+        let pattern = pythonRegexEscape(stem)
+        var args: [String] = []
+        if let title, !DirectMedia.isPlaceholderTitle(title, for: url) {
+            args += ["--replace-in-metadata", "title", "(?is)^\(pattern)$", pythonReplacementEscape(title)]
+        }
+        // The generic id is taken from the raw URL, so it can carry the query string too.
+        args += ["--replace-in-metadata", "id", "(?is)^\(pattern)([.?].*)?$", DirectMedia.urlHash(url)]
+        return args
+    }
+
+    /// Escapes everything but ASCII letters, digits and "_" so Python's `re` reads it literally.
+    static func pythonRegexEscape(_ text: String) -> String {
+        var out = ""
+        for scalar in text.unicodeScalars {
+            let plain = scalar.isASCII && (CharacterSet.alphanumerics.contains(scalar) || scalar == "_")
+            if !plain { out.append("\\") }
+            out.unicodeScalars.append(scalar)
+        }
+        return out
+    }
+
+    /// In a Python `re.sub` replacement only the backslash is special.
+    static func pythonReplacementEscape(_ text: String) -> String {
+        text.replacingOccurrences(of: "\\", with: "\\\\")
     }
 
     /// An output template that produces exactly `name`: yt-dlp's "%" escaped, and path

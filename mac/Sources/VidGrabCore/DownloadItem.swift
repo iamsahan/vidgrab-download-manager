@@ -93,6 +93,9 @@ public struct DownloadItem: Codable, Identifiable, Sendable, Equatable {
     public var driveFileID: String?
     /// Exact output name, used instead of the filename style (Drive files keep their names).
     public var fixedFilename: String?
+    /// Title the browser supplied (the page title), kept so yt-dlp's placeholder name for a bare
+    /// stream ("master") can be replaced on every attempt, including retries.
+    public var requestedTitle: String?
     public let createdAt: Date
     public var finishedAt: Date?
 

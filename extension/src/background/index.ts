@@ -7,7 +7,7 @@
 
 import { HOST_NAME, MAX_JOB_IDS, isJobId, isWebUrl, type BridgeResponse, type MediaRef } from "../shared/protocol";
 import { fail, isExtRequest, type ExtRequest, type Fail } from "../shared/messages";
-import { MIN_FILE_BYTES, TabMediaStore, candidates, classify } from "./media";
+import { MIN_FILE_BYTES, TabMediaStore, candidates, classify, jobTitle } from "./media";
 import { NativeClient } from "./native";
 
 const TIMEOUT = { ping: 15_000, probe: 90_000, enqueue: 20_000, jobs: 5_000 } as const;
@@ -173,12 +173,13 @@ async function download(request: Extract<ExtRequest, { kind: "vg:download" }>, s
   if (!isWebUrl(request.mediaUrl)) return fail("invalid_request", "Invalid video link");
   // A page can only speak for itself; the popup (no tab) supplies the page URL explicitly.
   const pageUrl = sender.tab ? sender.tab.url : request.pageUrl;
+  const title = jobTitle(request.mediaUrl, request.title, sender.tab?.title);
   const response = await native.request(
     {
       type: "enqueue",
       media: await mediaRef(request.mediaUrl, pageUrl),
       ...(request.format ? { format: request.format } : {}),
-      ...(request.title ? { title: request.title.slice(0, 300) } : {}),
+      ...(title ? { title: title.slice(0, 300) } : {}),
       ...(request.destination ? { destination: request.destination } : {}),
     },
     TIMEOUT.enqueue,

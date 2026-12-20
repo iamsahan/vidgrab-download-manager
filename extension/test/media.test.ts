@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TabMediaStore, candidates, classify, type SniffedMedia } from "../src/background/media";
+import { TabMediaStore, candidates, classify, fileStem, jobTitle, type SniffedMedia } from "../src/background/media";
 
 describe("classify", () => {
   it.each([
@@ -99,5 +99,29 @@ describe("candidates", () => {
     });
     expect(urls).toEqual(["https://site/watch"]);
     expect(candidates({ pageUrl: "https://p", sniffed })).toHaveLength(4);
+  });
+});
+
+describe("jobTitle", () => {
+  const hls = "https://cdn.example/v/123/master.m3u8?token=a.b";
+
+  it("reads the file stem", () => {
+    expect(fileStem(hls)).toBe("master");
+    expect(fileStem("https://v.example/remote_control.php?file=x/y")).toBe("remote_control");
+  });
+
+  it("replaces a placeholder probe title with the page title", () => {
+    expect(jobTitle(hls, "master", "Great video")).toBe("Great video");
+    expect(jobTitle(hls, undefined, "Great video")).toBe("Great video");
+    expect(jobTitle(hls, "  ", "Great video")).toBe("Great video");
+  });
+
+  it("keeps a real title", () => {
+    expect(jobTitle(hls, "Real title", "Page")).toBe("Real title");
+  });
+
+  it("falls back to whatever exists", () => {
+    expect(jobTitle(hls, "master", undefined)).toBe("master");
+    expect(jobTitle(hls, undefined, undefined)).toBeUndefined();
   });
 });

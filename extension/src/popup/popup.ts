@@ -27,7 +27,7 @@ async function main(): Promise<void> {
   const pageUrl = isWebUrl(tab?.url) ? tab.url : undefined;
   void renderStatus();
   void renderSettings(pageUrl);
-  if (tab?.id !== undefined) void renderMedia(tab.id, pageUrl);
+  if (tab?.id !== undefined) void renderMedia(tab.id, pageUrl, tab.title);
   void pollJobs();
 
   pageButton.disabled = !pageUrl;
@@ -66,7 +66,7 @@ function showSetup(message: string, command?: string): void {
   setupEl.hidden = false;
 }
 
-async function renderMedia(tabId: number, pageUrl: string | undefined): Promise<void> {
+async function renderMedia(tabId: number, pageUrl: string | undefined, pageTitle: string | undefined): Promise<void> {
   const reply = await send({ kind: "vg:tabMedia", tabId });
   const items = reply.ok ? reply.items : [];
   emptyEl.hidden = items.length > 0;
@@ -92,7 +92,7 @@ async function renderMedia(tabId: number, pageUrl: string | undefined): Promise<
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = "Download";
-      button.addEventListener("click", () => void enqueue(button, item.url, pageUrl));
+      button.addEventListener("click", () => void enqueue(button, item.url, pageUrl, pageTitle));
       li.append(kind, where, button);
       return li;
     }),

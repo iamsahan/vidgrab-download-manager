@@ -122,3 +122,26 @@ export function candidates(input: CandidateInput, limit = 4): string[] {
 
   return out.slice(0, limit);
 }
+
+/** The URL's file name without extension: "…/hls/master.m3u8?t=1" → "master". */
+export function fileStem(url: string): string {
+  try {
+    const last = decodeURIComponent(new URL(url).pathname.split("/").pop() ?? "");
+    const dot = last.lastIndexOf(".");
+    return (dot > 0 ? last.slice(0, dot) : last).trim();
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Title to send with a download. A probe of a bare stream reports its file name ("master",
+ * "remote_control"), which says nothing, so the page title wins over that.
+ */
+export function jobTitle(mediaUrl: string, requested: string | undefined, pageTitle: string | undefined): string | undefined {
+  const clean = (t: string | undefined) => t?.trim() || undefined;
+  const req = clean(requested);
+  const stem = fileStem(mediaUrl).toLowerCase();
+  const placeholder = !req || (stem !== "" && req.toLowerCase() === stem);
+  return placeholder ? (clean(pageTitle) ?? req) : req;
+}

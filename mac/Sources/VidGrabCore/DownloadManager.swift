@@ -105,13 +105,15 @@ public final class DownloadManager {
             if existing.state == .paused { resume(existing.id) }
             return existing.id
         }
+        let usableTitle = title.flatMap { DirectMedia.isPlaceholderTitle($0, for: url) ? nil : $0 }
         var item = DownloadItem(
             sourceURL: url,
             pageURL: pageURL,
-            title: title ?? url.host() ?? "Video",
+            title: usableTitle ?? url.host() ?? "Video",
             format: format,
             directory: settings.downloadDirectory
         )
+        item.requestedTitle = usableTitle
         item.cloud = CloudProvider(destination).map { CloudUpload(provider: $0, keepLocalCopy: settings.cloud.keepLocalCopy) }
         items.insert(item, at: 0)
         if !headers.isEmpty { self.headers[item.id] = headers }
@@ -306,7 +308,8 @@ public final class DownloadManager {
                     ffmpeg: toolchain.ffmpeg, headerConfig: config,
                     outputTemplate: item.fixedFilename.map(YtDlpArguments.literalTemplate) ?? settings.filenameStyle.template,
                     rateLimit: settings.speedLimit,
-                    jsRuntime: toolchain.deno
+                    jsRuntime: toolchain.deno,
+                    title: item.fixedFilename == nil ? item.requestedTitle : nil
                 ),
                 environment: toolchain.environment,
                 workingDirectory: AppPaths.temporaryDirectory
@@ -343,7 +346,7 @@ public final class DownloadManager {
         case .postProcessing:
             items[index].isPostProcessing = true
         case .title(let title):
-            if !title.isEmpty { items[index].title = title }
+            if !DirectMedia.isPlaceholderTitle(title, for: items[index].sourceURL) { items[index].title = title }
         case .workingFile(let path):
             items[index].workingFile = URL(filePath: path)
         case .file(let path):
